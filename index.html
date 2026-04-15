@@ -1,0 +1,91 @@
+<div id="tab-history" class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+        <h3 style="margin: 0;">LỊCH SỬ KEY ĐÃ BÁN</h3>
+        
+        <div style="position: relative;">
+            <input type="text" id="search-key" placeholder="Tìm tên khách hoặc key..." 
+                style="width: 200px; padding: 8px 12px; background: #000; border: 1px solid #333; color: var(--main); border-radius: 20px; font-size: 12px; outline: none;"
+                onkeyup="filterSoldKeys()">
+        </div>
+    </div>
+
+    <div class="box">
+        <table id="table-sold-keys">
+            <thead>
+                <tr>
+                    <th>Thời gian</th>
+                    <th>Người mua</th>
+                    <th>Nội dung Key</th>
+                </tr>
+            </thead>
+            <tbody id="history-key-body">
+                <tr><td colspan="3">Đang tải dữ liệu...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // --- GIỮ NGUYÊN CÁC HÀM CŨ, CHỈ CẬP NHẬT/THÊM CÁC HÀM DƯỚI ĐÂY ---
+
+    function loadSoldKeys() {
+        const tbody = document.getElementById('history-key-body');
+        
+        db.ref('history_keys').on('value', s => {
+            const allData = s.val();
+            tbody.innerHTML = "";
+            if(!allData) {
+                tbody.innerHTML = "<tr><td colspan="3">Chưa có dữ liệu bán hàng.</td></tr>";
+                return;
+            }
+
+            let rows = [];
+            Object.keys(allData).forEach(username => {
+                const userHistory = allData[username];
+                Object.keys(userHistory).forEach(id => {
+                    const info = userHistory[id];
+                    rows.push({
+                        time: info.time,
+                        user: username.toLowerCase(), // Lưu chữ thường để dễ tìm kiếm
+                        key: info.key
+                    });
+                });
+            });
+
+            // Sắp xếp mới nhất lên đầu
+            rows.reverse(); 
+
+            rows.forEach(r => {
+                tbody.innerHTML += `
+                    <tr class="key-row">
+                        <td style="color:#666; font-size: 11px;">${r.time}</td>
+                        <td style="color:var(--main); font-weight:bold;">${r.user}</td>
+                        <td class="key-text" style="color:var(--green)">${r.key}</td>
+                    </tr>`;
+            });
+        });
+    }
+
+    // HÀM TÌM KIẾM NHANH (FILTER)
+    function filterSoldKeys() {
+        const input = document.getElementById('search-key').value.toLowerCase();
+        const table = document.getElementById('table-sold-keys');
+        const tr = table.getElementsByTagName('tr');
+
+        for (let i = 1; i < tr.length; i++) { // Bắt đầu từ 1 để bỏ qua tiêu đề th
+            const userCell = tr[i].getElementsByTagName('td')[1];
+            const keyCell = tr[i].getElementsByTagName('td')[2];
+            
+            if (userCell || keyCell) {
+                const txtUser = userCell.textContent || userCell.innerText;
+                const txtKey = keyCell.textContent || keyCell.innerText;
+                
+                if (txtUser.toLowerCase().indexOf(input) > -1 || txtKey.toLowerCase().indexOf(input) > -1) {
+                    tr[i].style.display = "";
+                } else {
+                    tr[i].style.display = "none";
+                }
+            }
+        }
+    }
+</script>
